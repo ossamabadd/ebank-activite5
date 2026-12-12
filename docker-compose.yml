@@ -5,7 +5,7 @@ services:
     command: ["start-dev", "--import-realm"]
     environment:
       KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-local-19}
+    env_file: ./.env.keycloak
     ports:
       - "127.0.0.1:8180:8080"
     volumes:

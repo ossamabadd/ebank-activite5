@@ -1,40 +1,55 @@
 # Sécurisation de Facture avec Keycloak 19
 
-Le TP porte sur le client Angular, la passerelle et les quatre API de facturation. Le profil `keycloak` est optionnel pour conserver les exercices précédents. La démonstration utilise HTTP sur la boucle locale, des données fictives et des secrets publics de test. Ne pas exposer cette configuration sur un réseau.
+Le TP porte sur le client Angular, la passerelle et les quatre API de facturation. Le profil `keycloak` est optionnel pour conserver les exercices précédents. Cette démonstration utilise HTTP sur la boucle locale et des données fictives. Ne pas l’exposer sur un réseau.
 
 ## Démarrer les deux TP ensemble
 
-Depuis la racine du dépôt sous PowerShell, avec Docker Desktop, Java 17 ou supérieur et Node.js avec npm disponibles, exécuter les deux commandes suivantes.
+Depuis la racine du dépôt sous PowerShell, avec Docker Desktop, Java 17 ou supérieur et Node.js avec npm disponibles, exécuter les commandes suivantes.
 
 ```powershell
+.\scripts\Initialize-Keycloak.ps1
 docker compose --profile keycloak up -d --wait
 .\scripts\Start-Billing.ps1 -Kafka -Keycloak
 ```
 
-Le premier lancement télécharge [Keycloak 19.0.3](https://github.com/keycloak/keycloak/releases/tag/19.0.3), crée l’administrateur du realm `master` et importe [facture-realm.json](../keycloak/facture-realm.json). Le script vérifie les services et démarre Angular. Si les JAR et les dépendances Angular sont déjà à jour, ajouter `-SkipBuild`.
+Le script d’initialisation génère quatre valeurs aléatoires dans `.env.keycloak` et prépare un environnement Postman dans `.runtime/`. Les deux fichiers contiennent les secrets en clair. Git les ignore. Conserver ces fichiers en local, sans les partager ni les joindre à un compte rendu. Aux lancements suivants, le script réutilise `.env.keycloak`.
 
-Pour le TP Keycloak seul, utiliser `docker compose up -d --wait keycloak` puis `.\scripts\Start-Billing.ps1 -Keycloak`. Le suivi des visites reste alors inactif.
+Au premier démarrage, Docker télécharge [Keycloak 19.0.3](https://github.com/keycloak/keycloak/releases/tag/19.0.3). Keycloak crée le compte administrateur du realm `master` et remplace les variables du [realm facture](../keycloak/facture-realm.json) par les valeurs locales lors de l’import. Le dernier script vérifie les services et démarre Angular. Si les JAR et les dépendances Angular sont déjà à jour, ajouter `-SkipBuild`.
 
-| Accès | Identifiant | Mot de passe local | Droits |
+Pour le TP Keycloak seul, initialiser les secrets de la même façon puis exécuter `docker compose up -d --wait keycloak` et `.\scripts\Start-Billing.ps1 -Keycloak`. Le suivi des visites reste alors inactif.
+
+| Accès | Identifiant | Clé du mot de passe dans `.env.keycloak` | Droits |
 | --- | --- | --- | --- |
-| [Application](http://localhost:4200/products) | `sara` | `sara-local-19` | `USER` consulte les clients, les produits, les factures et les analyses. La navigation publie les visites. |
-| [Application](http://localhost:4200/factures/nouvelle) | `yassine` | `yassine-local-19` | `USER`, `ADMIN` permettent aussi de modifier le catalogue et les clients, créer des factures et changer leur état. |
-| [Console Keycloak](http://localhost:8180/admin/) | `admin` | `admin-local-19` | Administration du serveur. Le mot de passe initial peut être remplacé par `KEYCLOAK_ADMIN_PASSWORD` avant le premier lancement. |
+| [Application](http://localhost:4200/products) | `sara` | `FACTURE_SARA_PASSWORD` | `USER` consulte les clients, les produits, les factures et les analyses. La navigation publie les visites. |
+| [Application](http://localhost:4200/factures/nouvelle) | `yassine` | `FACTURE_YASSINE_PASSWORD` | `USER`, `ADMIN` permettent aussi de modifier le catalogue et les clients, créer des factures et changer leur état. |
+| [Console Keycloak](http://localhost:8180/admin/) | `admin` | `KEYCLOAK_ADMIN_PASSWORD` | Administration du serveur. |
 
-Dans la console, sélectionner **facture**. Consulter **Clients** pour les deux applications, **Realm roles** pour les rôles et **Users → utilisateur → Role mapping** pour les affectations. Les données persistent dans le volume `keycloak-data`. [L’import au démarrage](https://www.keycloak.org/server/importExport) ignore un realm existant. Pour changer ses réglages ensuite, utiliser la console ou l’API d’administration.
+Dans la console, sélectionner **facture**. Consulter **Clients** pour les deux applications, **Realm roles** pour les rôles et **Users → utilisateur → Role mapping** pour les affectations.
+
+### Si le volume Keycloak existe déjà
+
+Les données persistent dans le volume `keycloak-data`. [L’import au démarrage](https://www.keycloak.org/server/importExport) ignore un realm existant. Une modification du fichier local seule ne change donc aucun mot de passe actif.
+
+Si le volume a été créé avec les anciens identifiants publiés, les remplacer dans la console locale avant de réutiliser la démonstration.
+
+1. Lancer `.\scripts\Initialize-Keycloak.ps1`. Conserver le volume existant.
+2. Dans **facture → Users → Credentials**, remplacer les mots de passe de `sara` et de `yassine` par les valeurs du fichier local, avec **Temporary** désactivé. Fermer leurs sessions.
+3. Dans **facture → Clients → facture-postman → Credentials**, régénérer le secret et reporter la nouvelle valeur dans `FACTURE_CLIENT_SECRET` du fichier local.
+4. Dans le realm **master**, modifier le mot de passe de `admin` de la même façon, puis fermer ses sessions.
+5. Relancer le script d’initialisation pour actualiser l’environnement Postman, puis `docker compose up -d --wait keycloak`. Se reconnecter avec les nouveaux mots de passe.
 
 ## Partie 1 · Expériences Postman
 
-Importer [la collection Keycloak](../postman/Keycloak.postman_collection.json) dans Postman Desktop et lancer **Run collection** dans l’ordre A, B, C. Aucune configuration d’environnement supplémentaire n’est nécessaire avec les valeurs du TP. En cas de personnalisation, ajuster la variable `admin_password` avant le dossier C.
+Importer [la collection Keycloak](../postman/Keycloak.postman_collection.json) et le fichier privé `.runtime/Keycloak.local.postman_environment.json` dans un espace local de Postman Desktop sans synchronisation. Sélectionner **Facture - local** et lancer **Run collection** dans l’ordre A, B, C en une seule exécution. Les jetons sont des variables temporaires du Runner. Ne pas exporter les réponses ni partager l’environnement. Après une rotation, réimporter le fichier local actualisé.
 
-- **A** utilise le client confidentiel `facture-postman` et son secret local `postman-local-19`. La première requête demande les deux jetons de Sara par mot de passe. Ouvrir la console Postman pour comparer les champs décodés. La deuxième requête renouvelle les jetons et remplace le précédent jeton de renouvellement. La troisième obtient un jeton pour le compte technique avec `client_credentials`. Ce compte a uniquement le rôle `USER`.
+- **A** utilise le client confidentiel `facture-postman` et la variable locale `client_secret` issue de `FACTURE_CLIENT_SECRET`. La première requête demande les deux jetons de Sara par mot de passe. Ouvrir la console Postman pour comparer les champs décodés. La deuxième requête renouvelle les jetons et remplace le précédent jeton de renouvellement. La troisième obtient un jeton pour le compte technique avec `client_credentials`. Ce compte a uniquement le rôle `USER`.
 - **B** vérifie l’accès aux API. Une requête anonyme ou utilisant le jeton de renouvellement reçoit 401. Sara peut lire les produits, mais une écriture renvoie 403 par la passerelle et en accès direct. Avec le rôle `ADMIN`, le même corps vide atteint la validation du produit et reçoit 400. Cette expérience ne crée aucun produit.
 - **C** utilise une session d’administration temporaire du realm `master`. Il mémorise les durées du realm `facture`, les passe à 120 et 900 secondes, demande de nouveaux JWT, puis rétablit et contrôle les valeurs initiales. Exécuter le dossier en entier. En cas d’interruption, restaurer **Access Token Lifespan** dans **Realm settings → Tokens** et **SSO Session Idle** dans **Realm settings → Sessions**.
 
 La même collection s’exécute en ligne de commande avec Newman.
 
 ```powershell
-npx --yes newman@6 run postman/Keycloak.postman_collection.json
+npx --yes newman@6 run postman/Keycloak.postman_collection.json -e .runtime/Keycloak.local.postman_environment.json
 ```
 
 ### Lecture des JWT de Sara

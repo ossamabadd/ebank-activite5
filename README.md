@@ -5,22 +5,24 @@ La passerelle et les services de facturation vérifient les jetons JWT et les r�
 Pour lancer uniquement le TP Keycloak, ouvrir PowerShell à la racine du projet avec Docker Desktop, Java et Node.js disponibles.
 
 ```powershell
+.\scripts\Initialize-Keycloak.ps1
 docker compose up -d --wait keycloak
 .\scripts\Start-Billing.ps1 -Keycloak
 ```
 
-Ouvrir [l’application](http://localhost:4200/products) ou la [console Keycloak](http://localhost:8180/admin/). Les identifiants fournis sont fictifs et réservés à cette démonstration locale.
+Ouvrir [l’application](http://localhost:4200/products) ou la [console Keycloak](http://localhost:8180/admin/). Les mots de passe sont générés dans le fichier privé `.env.keycloak`, ignoré par Git. Pour un volume existant, suivre le [guide de rotation](docs/keycloak.md#si-le-volume-keycloak-existe-déjà).
 
 ## Keycloak avec les analyses Kafka de l’activité 4
 
 Pour exécuter les deux activités ensemble, démarrer Docker Desktop puis lancer ces commandes depuis la racine du projet.
 
 ```powershell
+.\scripts\Initialize-Keycloak.ps1
 docker compose --profile keycloak up -d --wait
 .\scripts\Start-Billing.ps1 -Kafka -Keycloak
 ```
 
-Ouvrir [Analyses en direct](http://localhost:4200/analyses) avec `sara` / `sara-local-19` en lecture ou `yassine` / `yassine-local-19` en administration. Le [guide Keycloak](docs/keycloak.md) décrit le realm, les rôles et les tests de la [collection Postman](postman/Keycloak.postman_collection.json). Ces identifiants sont réservés au TP local. Pour arrêter les deux activités, lancer `.\scripts\Stop-Billing.ps1` puis `docker compose --profile keycloak down`.
+Ouvrir [Analyses en direct](http://localhost:4200/analyses) avec `sara` en lecture ou `yassine` en administration. Le [guide Keycloak](docs/keycloak.md) décrit le realm, les rôles et les tests de la [collection Postman](postman/Keycloak.postman_collection.json). Les mots de passe figurent dans `.env.keycloak`. Garder ce fichier et le fichier d'environnement Postman de `.runtime/` privés. Pour arrêter les deux activités, lancer `.\scripts\Stop-Billing.ps1` puis `docker compose --profile keycloak down`.
 
 ## Facturation et EBank — microservices
 

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Facture · Keycloak 19",
-    "description": "TP local uniquement. Exécuter les dossiers dans l’ordre avec le Runner. Le dernier modifie temporairement les durées du realm facture puis rétablit les valeurs lues. Les identifiants sont fictifs. Ne pas exporter les jetons.",
+    "description": "TP local uniquement. Exécuter les dossiers dans l’ordre avec le Runner. Le dernier modifie temporairement les durées du realm facture puis rétablit les valeurs lues. Utiliser l’environnement local créé par Initialize-Keycloak.ps1. Ne pas partager les identifiants ou les jetons.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -19,7 +19,7 @@
     },
     {
       "key": "client_secret",
-      "value": "postman-local-19"
+      "value": ""
     },
     {
       "key": "username",
@@ -27,11 +27,15 @@
     },
     {
       "key": "password",
-      "value": "sara-local-19"
+      "value": ""
+    },
+    {
+      "key": "editor_password",
+      "value": ""
     },
     {
       "key": "admin_password",
-      "value": "admin-local-19"
+      "value": ""
     }
   ],
   "item": [
@@ -102,8 +106,8 @@
                   "for (const jwt of [access, refresh]) {",
                   "  console.log(jwt.typ, { iss: jwt.iss, aud: jwt.aud, azp: jwt.azp, roles: jwt.realm_access?.roles, dureeSecondes: jwt.exp - jwt.iat });",
                   "}",
-                  "pm.collectionVariables.set('access_token', tokens.access_token);",
-                  "pm.collectionVariables.set('refresh_token', tokens.refresh_token);"
+                  "pm.variables.set('access_token', tokens.access_token);",
+                  "pm.variables.set('refresh_token', tokens.refresh_token);"
                 ]
               }
             }
@@ -151,11 +155,11 @@
                   "const tokens = pm.response.json();",
                   "const access = payload(tokens.access_token);",
                   "pm.test('Même identité et nouveau jeton de renouvellement', () => {",
-                  "  pm.expect(access.sub).to.eql(payload(pm.collectionVariables.get('access_token')).sub);",
-                  "  pm.expect(tokens.refresh_token === pm.collectionVariables.get('refresh_token')).to.be.false;",
+                  "  pm.expect(access.sub).to.eql(payload(pm.variables.get('access_token')).sub);",
+                  "  pm.expect(tokens.refresh_token === pm.variables.get('refresh_token')).to.be.false;",
                   "});",
-                  "pm.collectionVariables.set('access_token', tokens.access_token);",
-                  "pm.collectionVariables.set('refresh_token', tokens.refresh_token);"
+                  "pm.variables.set('access_token', tokens.access_token);",
+                  "pm.variables.set('refresh_token', tokens.refresh_token);"
                 ]
               }
             }
@@ -202,7 +206,7 @@
                   "  pm.expect(access.realm_access.roles).to.include('USER');",
                   "  pm.expect(access.realm_access.roles).not.to.include('ADMIN');",
                   "});",
-                  "pm.collectionVariables.set('service_token', tokens.access_token);"
+                  "pm.variables.set('service_token', tokens.access_token);"
                 ]
               }
             }
@@ -420,7 +424,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "yassine-local-19",
+                  "value": "{{editor_password}}",
                   "type": "text"
                 }
               ]
@@ -719,7 +723,7 @@
                   "  pm.expect(realm.accessTokenLifespan).to.eql(Number(pm.variables.get('oldAccess')));",
                   "  pm.expect(realm.ssoSessionIdleTimeout).to.eql(Number(pm.variables.get('oldIdle')));",
                   "});",
-                  "for (const key of ['access_token', 'refresh_token', 'service_token']) pm.collectionVariables.unset(key);"
+                  "for (const key of ['access_token', 'refresh_token', 'service_token']) pm.variables.unset(key);"
                 ]
               }
             }

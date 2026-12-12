@@ -48,7 +48,7 @@
       "protocol": "openid-connect",
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "postman-local-19",
+      "secret": "${FACTURE_CLIENT_SECRET}",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
@@ -70,7 +70,7 @@
       "lastName": "Alaoui",
       "email": "sara@example.test",
       "emailVerified": true,
-      "credentials": [{ "type": "password", "value": "sara-local-19", "temporary": false }],
+      "credentials": [{ "type": "password", "value": "${FACTURE_SARA_PASSWORD}", "temporary": false }],
       "realmRoles": ["USER"]
     },
     {
@@ -80,7 +80,7 @@
       "lastName": "Idrissi",
       "email": "yassine@example.test",
       "emailVerified": true,
-      "credentials": [{ "type": "password", "value": "yassine-local-19", "temporary": false }],
+      "credentials": [{ "type": "password", "value": "${FACTURE_YASSINE_PASSWORD}", "temporary": false }],
       "realmRoles": ["USER", "ADMIN"]
     },
     {

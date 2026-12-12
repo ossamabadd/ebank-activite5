@@ -7,6 +7,12 @@ $frontendState = Join-Path $runtimePath 'frontend-process.json'
 if (Test-Path -LiteralPath $frontendState) { throw 'Run scripts/Stop-Billing.ps1 before starting again.' }
 $configuration = if ($Keycloak -and $Kafka) { 'keycloak-kafka' } elseif ($Keycloak) { 'keycloak' } elseif ($Kafka) { 'kafka' } else { 'development' }
 if ($Keycloak) {
+    $secretPath = Join-Path $projectRoot '.env.keycloak'
+    $secretLine = @(Get-Content -LiteralPath $secretPath -ErrorAction SilentlyContinue | Where-Object { $_.StartsWith('FACTURE_CLIENT_SECRET=') })
+    if ($secretLine.Count -ne 1 -or $secretLine[0] -cnotmatch '^FACTURE_CLIENT_SECRET=([A-Za-z0-9_-]{24,})$') {
+        throw 'Run scripts/Initialize-Keycloak.ps1 before starting Keycloak.'
+    }
+    $clientSecret = $Matches[1]
     Invoke-RestMethod 'http://localhost:8180/realms/facture/.well-known/openid-configuration' -TimeoutSec 5 | Out-Null
 }
 if (-not $SkipBuild) {
@@ -35,7 +41,7 @@ try {
     $headers = @{}
     if ($Keycloak) {
         $token = Invoke-RestMethod 'http://localhost:8180/realms/facture/protocol/openid-connect/token' -Method Post -Body @{
-            client_id = 'facture-postman'; client_secret = 'postman-local-19'; grant_type = 'client_credentials'
+            client_id = 'facture-postman'; client_secret = $clientSecret; grant_type = 'client_credentials'
         } -TimeoutSec 5
         $headers.Authorization = "Bearer $($token.access_token)"
     }
