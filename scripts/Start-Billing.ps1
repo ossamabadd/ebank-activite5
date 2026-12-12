@@ -1,11 +1,14 @@
-param([switch]$SkipBuild, [switch]$Kafka)
+param([switch]$SkipBuild, [switch]$Kafka, [switch]$Keycloak)
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $frontendPath = Join-Path $projectRoot 'frontend'
 $runtimePath = Join-Path $projectRoot '.runtime'
 $frontendState = Join-Path $runtimePath 'frontend-process.json'
 if (Test-Path -LiteralPath $frontendState) { throw 'Run scripts/Stop-Billing.ps1 before starting again.' }
-$configuration = if ($Kafka) { 'kafka' } else { 'development' }
+$configuration = if ($Keycloak -and $Kafka) { 'keycloak-kafka' } elseif ($Keycloak) { 'keycloak' } elseif ($Kafka) { 'kafka' } else { 'development' }
+if ($Keycloak) {
+    Invoke-RestMethod 'http://localhost:8180/realms/facture/.well-known/openid-configuration' -TimeoutSec 5 | Out-Null
+}
 if (-not $SkipBuild) {
     Push-Location $projectRoot
     try {
@@ -27,15 +30,22 @@ $socket = [Net.Sockets.TcpClient]::new()
 try {
     if ($socket.ConnectAsync('127.0.0.1',4200).Wait(300) -and $socket.Connected) { throw 'Port 4200 is already in use.' }
 } catch [AggregateException] { } finally { $socket.Dispose() }
-& (Join-Path $PSScriptRoot 'Start-Stack.ps1') -SkipBuild -BillingOnly -Kafka:$Kafka
+& (Join-Path $PSScriptRoot 'Start-Stack.ps1') -SkipBuild -BillingOnly -Kafka:$Kafka -Keycloak:$Keycloak
 try {
+    $headers = @{}
+    if ($Keycloak) {
+        $token = Invoke-RestMethod 'http://localhost:8180/realms/facture/protocol/openid-connect/token' -Method Post -Body @{
+            client_id = 'facture-postman'; client_secret = 'postman-local-19'; grant_type = 'client_credentials'
+        } -TimeoutSec 5
+        $headers.Authorization = "Bearer $($token.access_token)"
+    }
     $routesReady = $false
     for ($routeAttempt=0;$routeAttempt -lt 90;$routeAttempt++) {
         try {
             $routes = @('customers','products','bills')
             if ($Kafka) { $routes += 'analytics/counts' }
             foreach ($route in $routes) {
-                Invoke-RestMethod "http://127.0.0.1:8080/api/$route" -TimeoutSec 5 | Out-Null
+                Invoke-RestMethod "http://127.0.0.1:8080/api/$route" -Headers $headers -TimeoutSec 5 | Out-Null
             }
             $routesReady = $true
             break

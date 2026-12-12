@@ -46,7 +46,7 @@ import { environment } from '../environments/environment';
         </div>
         <p class="stream-status" role="status">
           @switch (connection()) {
-            @case ('disabled') { Pour activer le suivi, démarrez Kafka puis relancez l’application avec <code>Start-Billing.ps1 -Kafka</code>. }
+            @case ('disabled') { Pour activer le suivi, démarrez Kafka puis relancez l’application avec <code>Start-Billing.ps1 -Kafka{{ secured ? ' -Keycloak' : '' }}</code>. }
             @case ('waiting') { Connexion au flux… }
             @case ('offline') { Flux indisponible. Reconnexion automatique… }
             @case ('live') { <span class="live"><span class="tiny-dot green"></span> En direct</span> }
@@ -80,6 +80,7 @@ import { environment } from '../environments/environment';
   `,
 })
 export class AnalyticsComponent {
+  readonly secured = environment.keycloak;
   private readonly http = inject(HttpClient);
   readonly labels = visitPages;
   readonly rows = signal<PageCount[] | null>(null);

@@ -44,7 +44,7 @@ docker compose up -d --wait zookeeper kafka-broker
 
 Les deux exécutions locales ont reçu `web:FACTURES`. Dans le navigateur, la visite du catalogue depuis un second onglet a fait passer le compteur Produits de 1 à 2. Une coupure simulée de la lecture des compteurs a laissé les dernières valeurs visibles, puis la lecture a repris automatiquement.
 
-Les étapes suivantes décrivent les manipulations manuelles du TP.
+Les étapes suivantes décrivent les manipulations manuelles du TP. Pour associer les analyses à une session authentifiée, suivre le [guide Keycloak](keycloak.md).
 
 ## Démarrage avec Docker
 
@@ -130,7 +130,7 @@ java -cp 'libs/*' org.apache.kafka.tools.consumer.ConsoleConsumer --bootstrap-se
 | `GET /api/analytics/counts` | Renvoie une ligne par rubrique avec les compteurs cumulés `web` et `demo`. Répond 503 pendant la restauration du flux. |
 | Topic `facture.page-views` | Valeur texte `web:PAGE` ou `demo:PAGE`. Les rubriques acceptées sont `HOME`, `PRODUCTS`, `FACTURES`, `CLIENTS`, `DASHBOARD` et `ANALYSES`. |
 
-Pour tester le chemin REST → Kafka → Streams derrière la passerelle en mode Kafka seul, envoyer une requête puis consulter les compteurs. Le consommateur journalise également `web:PRODUCTS` dans `.runtime/analytics-service.out.log`.
+Pour tester le chemin REST → Kafka → Streams derrière la passerelle en mode Kafka seul, envoyer une requête puis consulter les compteurs. Le consommateur journalise également `web:PRODUCTS` dans `.runtime/analytics-service.out.log`. Avec `-Keycloak`, les mêmes requêtes exigent un jeton d’accès valide.
 
 ```powershell
 Invoke-WebRequest -Method Post http://localhost:8080/api/analytics/visits/PRODUCTS

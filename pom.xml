@@ -5,6 +5,7 @@
   <groupId>com.emsi</groupId><artifactId>prjt-ebank</artifactId><version>0.0.1-SNAPSHOT</version><packaging>pom</packaging>
   <name>EBank microservices</name>
   <modules>
+    <module>api-security</module>
     <module>bank-common</module><module>discovery-service</module><module>config-service</module>
     <module>customer-service</module><module>ebank-service</module><module>chatbot-service</module><module>gateway-service</module>
     <module>inventory-service</module><module>billing-service</module><module>analytics-service</module>
@@ -15,6 +16,7 @@
     <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-bom</artifactId><version>${spring-ai.version}</version><type>pom</type><scope>import</scope></dependency>
     <dependency><groupId>org.springdoc</groupId><artifactId>springdoc-openapi-starter-webmvc-ui</artifactId><version>${springdoc.version}</version></dependency>
     <dependency><groupId>com.emsi</groupId><artifactId>bank-common</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>com.emsi</groupId><artifactId>api-security</artifactId><version>${project.version}</version></dependency>
   </dependencies></dependencyManagement>
   <build><pluginManagement><plugins>
     <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>

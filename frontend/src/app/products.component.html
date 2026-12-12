@@ -1,6 +1,6 @@
 <div class="page-heading">
-  <div><div class="eyebrow">CHAQUE DÉTAIL A SA PLACE</div><h1>Vos produits<span class="orange-dot">.</span></h1><p>Recherchez, sélectionnez et gérez votre catalogue.</p></div>
-  <button class="button primary" (click)="open()"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nouveau produit</button>
+  <div><div class="eyebrow">CHAQUE DÉTAIL A SA PLACE</div><h1>Vos produits<span class="orange-dot">.</span></h1><p>{{ canEdit() ? 'Recherchez, sélectionnez et gérez votre catalogue.' : 'Consultez les prix, les stocks et les sélections.' }}</p></div>
+  @if (canEdit()) { <button class="button primary" (click)="open()"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nouveau produit</button> }
 </div>
 @if (error()) { <div class="notice error" role="alert">{{ error() }} <button (click)="load()">Réessayer</button></div> }
 @if (success()) { <div class="notice success" role="status">{{ success() }}</div> }
@@ -19,22 +19,22 @@
   } @else if (error() && !products().length) {
     <div class="empty-state"><i class="bi bi-cloud-slash fs-2" aria-hidden="true"></i><h3>Le catalogue est indisponible</h3><p>Vérifiez que le service produits est démarré, puis réessayez.</p></div>
   } @else if (!filtered.length) {
-    <div class="empty-state"><app-icon name="box"/><h3>{{ search || filter!=='all' ? 'Aucun produit ne correspond' : 'Le début de votre catalogue' }}</h3><p>{{ search || filter!=='all' ? 'Essayez une autre recherche ou un autre filtre.' : 'Ajoutez un produit et son prix pour commencer.' }}</p>
-      @if (!search && filter==='all') { <button class="button secondary" (click)="open()">Ajouter un produit</button> }
+    <div class="empty-state"><app-icon name="box"/><h3>{{ search || filter!=='all' ? 'Aucun produit ne correspond' : 'Le début de votre catalogue' }}</h3><p>{{ search || filter!=='all' ? 'Essayez une autre recherche ou un autre filtre.' : canEdit() ? 'Ajoutez un produit et son prix pour commencer.' : 'Aucun produit enregistré.' }}</p>
+      @if (canEdit() && !search && filter==='all') { <button class="button secondary" (click)="open()">Ajouter un produit</button> }
     </div>
   } @else {
-    <div class="table-wrap"><table><thead><tr><th>ID</th><th>PRODUIT</th><th class="numeric">PRIX UNITAIRE</th><th>STOCK</th><th>STATUT</th><th class="numeric">ACTIONS</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>ID</th><th>PRODUIT</th><th class="numeric">PRIX UNITAIRE</th><th>STOCK</th><th>STATUT</th>@if (canEdit()) { <th class="numeric">ACTIONS</th> }</tr></thead><tbody>
       @for (product of filtered.slice(page*10,page*10+10); track product.id) {
         <tr>
           <td class="muted">#{{ product.id }}</td>
           <td><div class="person-cell"><span class="product-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><div><strong>{{ product.name }}</strong><span class="table-sub">{{ product.sku }}</span></div></div></td>
           <td class="numeric amount">{{ product.unitPrice | currency:'MAD' }}</td>
           <td><span class="stock" [class.low]="product.quantity < 10"><i></i>{{ product.quantity }} unités</span></td>
-          <td><button class="badge selection-badge" [class.bg-success-subtle]="product.selected" [class.text-success]="product.selected" [class.bg-secondary-subtle]="!product.selected" [class.text-secondary]="!product.selected" [attr.aria-pressed]="product.selected" [attr.aria-label]="(product.selected ? 'Désélectionner ' : 'Sélectionner ') + product.name" [disabled]="busy().has(product.id)" (click)="toggleSelection(product)">
+          <td><button class="badge selection-badge" [class.bg-success-subtle]="product.selected" [class.text-success]="product.selected" [class.bg-secondary-subtle]="!product.selected" [class.text-secondary]="!product.selected" [attr.aria-pressed]="product.selected" [attr.aria-label]="(product.selected ? 'Désélectionner ' : 'Sélectionner ') + product.name" [disabled]="!canEdit() || busy().has(product.id)" (click)="toggleSelection(product)">
             @if (product.selected) { <i class="bi bi-check-circle-fill" aria-hidden="true"></i> Sélectionné }
             @else { <i class="bi bi-circle" aria-hidden="true"></i> Non sélectionné }
           </button></td>
-          <td><div class="row-actions"><button class="icon-button" (click)="open(product)" [disabled]="busy().has(product.id)" [attr.aria-label]="'Modifier ' + product.name"><app-icon name="edit"/></button><button class="icon-button danger" (click)="remove(product)" [disabled]="busy().has(product.id)" [attr.aria-label]="'Supprimer ' + product.name"><app-icon name="trash"/></button></div></td>
+          @if (canEdit()) { <td><div class="row-actions"><button class="icon-button" (click)="open(product)" [disabled]="busy().has(product.id)" [attr.aria-label]="'Modifier ' + product.name"><app-icon name="edit"/></button><button class="icon-button danger" (click)="remove(product)" [disabled]="busy().has(product.id)" [attr.aria-label]="'Supprimer ' + product.name"><app-icon name="trash"/></button></div></td> }
         </tr>
       }
     </tbody></table></div>

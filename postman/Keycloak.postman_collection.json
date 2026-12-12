@@ -1,0 +1,731 @@
+{
+  "info": {
+    "name": "Facture · Keycloak 19",
+    "description": "TP local uniquement. Exécuter les dossiers dans l’ordre avec le Runner. Le dernier modifie temporairement les durées du realm facture puis rétablit les valeurs lues. Les identifiants sont fictifs. Ne pas exporter les jetons.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "keycloak",
+      "value": "http://localhost:8180"
+    },
+    {
+      "key": "gateway",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "client_id",
+      "value": "facture-postman"
+    },
+    {
+      "key": "client_secret",
+      "value": "postman-local-19"
+    },
+    {
+      "key": "username",
+      "value": "sara"
+    },
+    {
+      "key": "password",
+      "value": "sara-local-19"
+    },
+    {
+      "key": "admin_password",
+      "value": "admin-local-19"
+    }
+  ],
+  "item": [
+    {
+      "name": "A · Jetons et authentification",
+      "item": [
+        {
+          "name": "1 · Connexion de Sara et analyse des deux JWT",
+          "request": {
+            "method": "POST",
+            "url": "{{keycloak}}/realms/facture/protocol/openid-connect/token",
+            "description": "Les paramètres et les durées apparaissent dans la console Postman. Les requêtes suivantes récupèrent les jetons dans les variables de la collection.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}",
+                  "type": "text"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{username}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const payload = token => JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString('utf8'));",
+                  "const tokens = pm.response.json();",
+                  "const access = payload(tokens.access_token);",
+                  "const refresh = payload(tokens.refresh_token);",
+                  "pm.test('Accès destiné à Facture', () => {",
+                  "  pm.expect(access.iss).to.eql(pm.variables.get('keycloak') + '/realms/facture');",
+                  "  pm.expect([].concat(access.aud)).to.include('facture-api');",
+                  "  pm.expect(access.typ).to.eql('Bearer');",
+                  "  pm.expect(access.realm_access.roles).to.include('USER');",
+                  "  pm.expect(access.realm_access.roles).not.to.include('ADMIN');",
+                  "});",
+                  "pm.test('Renouvellement de la même session', () => {",
+                  "  pm.expect(refresh.typ).to.eql('Refresh');",
+                  "  pm.expect(refresh.sub).to.eql(access.sub);",
+                  "  pm.expect(refresh.azp).to.eql(access.azp);",
+                  "  pm.expect(refresh.exp).to.be.above(access.exp);",
+                  "});",
+                  "for (const jwt of [access, refresh]) {",
+                  "  console.log(jwt.typ, { iss: jwt.iss, aud: jwt.aud, azp: jwt.azp, roles: jwt.realm_access?.roles, dureeSecondes: jwt.exp - jwt.iat });",
+                  "}",
+                  "pm.collectionVariables.set('access_token', tokens.access_token);",
+                  "pm.collectionVariables.set('refresh_token', tokens.refresh_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 · Renouvellement et rotation",
+          "request": {
+            "method": "POST",
+            "url": "{{keycloak}}/realms/facture/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}",
+                  "type": "text"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "refresh_token",
+                  "type": "text"
+                },
+                {
+                  "key": "refresh_token",
+                  "value": "{{refresh_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const payload = token => JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString('utf8'));",
+                  "const tokens = pm.response.json();",
+                  "const access = payload(tokens.access_token);",
+                  "pm.test('Même identité et nouveau jeton de renouvellement', () => {",
+                  "  pm.expect(access.sub).to.eql(payload(pm.collectionVariables.get('access_token')).sub);",
+                  "  pm.expect(tokens.refresh_token === pm.collectionVariables.get('refresh_token')).to.be.false;",
+                  "});",
+                  "pm.collectionVariables.set('access_token', tokens.access_token);",
+                  "pm.collectionVariables.set('refresh_token', tokens.refresh_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 · Client ID et secret du compte de service",
+          "request": {
+            "method": "POST",
+            "url": "{{keycloak}}/realms/facture/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}",
+                  "type": "text"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const payload = token => JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString('utf8'));",
+                  "const tokens = pm.response.json();",
+                  "const access = payload(tokens.access_token);",
+                  "pm.test('Compte technique en lecture', () => {",
+                  "  pm.expect(access.azp).to.eql(pm.variables.get('client_id'));",
+                  "  pm.expect(access.realm_access.roles).to.include('USER');",
+                  "  pm.expect(access.realm_access.roles).not.to.include('ADMIN');",
+                  "});",
+                  "pm.collectionVariables.set('service_token', tokens.access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "B · Droits sur les microservices Spring",
+      "item": [
+        {
+          "name": "Sans jeton",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/products"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jeton de renouvellement refusé par l’API",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/products",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{refresh_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lecture avec le jeton renouvelé",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/products",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Liste de produits', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Création interdite à Sara",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Protection directe du catalogue",
+          "request": {
+            "method": "POST",
+            "url": "http://127.0.0.1:8084/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lecture du compte de service",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/bills",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{service_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion de Yassine",
+          "request": {
+            "method": "POST",
+            "url": "{{keycloak}}/realms/facture/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}",
+                  "type": "text"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "yassine",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "yassine-local-19",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const payload = token => JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString('utf8'));",
+                  "const tokens = pm.response.json();",
+                  "const access = payload(tokens.access_token);",
+                  "pm.test('Droit de modification', () => pm.expect(access.realm_access.roles).to.include('ADMIN'));",
+                  "pm.variables.set('editorToken', tokens.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L’administrateur atteint la validation du produit",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/products",
+            "description": "Un corps vide permet de vérifier la validation métier sans créer une donnée fictive à chaque passage.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{editorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "C · Durées des jetons (Runner, realm local uniquement)",
+      "item": [
+        {
+          "name": "1 · Session admin locale",
+          "request": {
+            "method": "POST",
+            "url": "{{keycloak}}/realms/master/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "admin-cli",
+                  "type": "text"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "admin",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.variables.set('adminToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 · Mémoriser les durées",
+          "request": {
+            "method": "GET",
+            "url": "{{keycloak}}/admin/realms/facture",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const realm = pm.response.json();",
+                  "pm.variables.set('oldAccess', realm.accessTokenLifespan);",
+                  "pm.variables.set('oldIdle', realm.ssoSessionIdleTimeout);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 · Tester 120 s et 900 s",
+          "request": {
+            "method": "PUT",
+            "url": "{{keycloak}}/admin/realms/facture",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"accessTokenLifespan\":120,\"ssoSessionIdleTimeout\":900}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4 · Observer les nouvelles durées",
+          "request": {
+            "method": "POST",
+            "url": "{{keycloak}}/realms/facture/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}",
+                  "type": "text"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{username}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const payload = token => JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString('utf8'));",
+                  "const tokens = pm.response.json();",
+                  "const access = payload(tokens.access_token);",
+                  "const refresh = payload(tokens.refresh_token);",
+                  "pm.test('Durées de la nouvelle session', () => {",
+                  "  pm.expect(access.exp - access.iat).to.eql(120);",
+                  "  pm.expect(refresh.exp - refresh.iat).to.be.within(899, 900);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5 · Rétablir les durées initiales",
+          "request": {
+            "method": "PUT",
+            "url": "{{keycloak}}/admin/realms/facture",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"accessTokenLifespan\":{{oldAccess}},\"ssoSessionIdleTimeout\":{{oldIdle}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6 · Vérifier la restauration",
+          "request": {
+            "method": "GET",
+            "url": "{{keycloak}}/admin/realms/facture",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const realm = pm.response.json();",
+                  "pm.test('Durées restaurées', () => {",
+                  "  pm.expect(realm.accessTokenLifespan).to.eql(Number(pm.variables.get('oldAccess')));",
+                  "  pm.expect(realm.ssoSessionIdleTimeout).to.eql(Number(pm.variables.get('oldIdle')));",
+                  "});",
+                  "for (const key of ['access_token', 'refresh_token', 'service_token']) pm.collectionVariables.unset(key);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

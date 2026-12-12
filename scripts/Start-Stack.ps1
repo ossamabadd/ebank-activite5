@@ -1,5 +1,6 @@
-param([switch]$SkipBuild, [switch]$NoChatbot, [switch]$BillingOnly, [switch]$Kafka)
+param([switch]$SkipBuild, [switch]$NoChatbot, [switch]$BillingOnly, [switch]$Kafka, [switch]$Keycloak)
 $ErrorActionPreference = 'Stop'
+if ($Keycloak) { $BillingOnly = $true }
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $runtimePath = Join-Path $projectRoot '.runtime'
 $statePath = Join-Path $runtimePath 'processes.json'
@@ -45,7 +46,11 @@ $started = @()
 try {
     foreach ($service in $services) {
         $jarPath = Join-Path $projectRoot "$($service.Name)/target/$($service.Name)-0.0.1-SNAPSHOT.jar"
-        $process = Start-Process -FilePath $javaCommand -ArgumentList @('-Xms64m', '-Xmx256m', '-jar', ('"' + $jarPath + '"')) -WindowStyle Hidden -PassThru -WorkingDirectory $projectRoot -RedirectStandardOutput (Join-Path $runtimePath "$($service.Name).out.log") -RedirectStandardError (Join-Path $runtimePath "$($service.Name).err.log")
+        $javaArgs = @('-Xms64m', '-Xmx256m', '-jar', ('"' + $jarPath + '"'))
+        if ($Keycloak -and $service.Name -notin @('discovery-service','config-service')) {
+            $javaArgs += '--spring.profiles.active=keycloak'
+        }
+        $process = Start-Process -FilePath $javaCommand -ArgumentList $javaArgs -WindowStyle Hidden -PassThru -WorkingDirectory $projectRoot -RedirectStandardOutput (Join-Path $runtimePath "$($service.Name).out.log") -RedirectStandardError (Join-Path $runtimePath "$($service.Name).err.log")
         $started += @{ Name = $service.Name; ProcessId = $process.Id; Jar = $jarPath; StartedAt = $process.StartTime.ToUniversalTime().ToString('o') }
         ConvertTo-Json -InputObject @($started) | Set-Content -LiteralPath $statePath -Encoding UTF8
         $ready = $false

@@ -1,23 +1,34 @@
-# Activité 4 — Analyses en direct avec Kafka
+# Activité 5 — Sécuriser les microservices Spring et Angular avec Keycloak 19
 
-L’application compte les visites des pages Angular avec Spring Cloud Stream et Kafka Streams. Le [guide Kafka](docs/kafka.md) explique le démarrage natif, le démarrage Docker et les tests avec les consoles Kafka.
+La passerelle et les services de facturation vérifient les jetons JWT et les rôles attribués dans Keycloak. Angular utilise OpenID Connect avec PKCE. Le [guide de l’activité](docs/keycloak.md) présente les comptes de démonstration et les tests de la [collection Postman](postman/Keycloak.postman_collection.json).
 
-Depuis la racine du projet avec Docker Desktop, Java et Node.js, lancer ces commandes sous PowerShell.
+Pour lancer uniquement le TP Keycloak, ouvrir PowerShell à la racine du projet avec Docker Desktop, Java et Node.js disponibles.
 
 ```powershell
-docker compose up -d --wait
-.\scripts\Start-Billing.ps1 -Kafka
+docker compose up -d --wait keycloak
+.\scripts\Start-Billing.ps1 -Keycloak
 ```
 
-Ouvrir [Analyses en direct](http://localhost:4200/analyses) puis [Produits](http://localhost:4200/products) dans un autre onglet. Les compteurs des visiteurs et ceux du fournisseur de démonstration évoluent séparément.
+Ouvrir [l’application](http://localhost:4200/products) ou la [console Keycloak](http://localhost:8180/admin/). Les identifiants fournis sont fictifs et réservés à cette démonstration locale.
 
-Pour arrêter la démonstration, lancer `.\scripts\Stop-Billing.ps1` puis `docker compose down`.
+## Keycloak avec les analyses Kafka de l’activité 4
+
+Pour exécuter les deux activités ensemble, démarrer Docker Desktop puis lancer ces commandes depuis la racine du projet.
+
+```powershell
+docker compose --profile keycloak up -d --wait
+.\scripts\Start-Billing.ps1 -Kafka -Keycloak
+```
+
+Ouvrir [Analyses en direct](http://localhost:4200/analyses) avec `sara` / `sara-local-19` en lecture ou `yassine` / `yassine-local-19` en administration. Le [guide Keycloak](docs/keycloak.md) décrit le realm, les rôles et les tests de la [collection Postman](postman/Keycloak.postman_collection.json). Ces identifiants sont réservés au TP local. Pour arrêter les deux activités, lancer `.\scripts\Stop-Billing.ps1` puis `docker compose --profile keycloak down`.
 
 ## Facturation et EBank — microservices
 
 Application de facturation avec gestion des clients, catalogue de produits et client Angular. Le guide de demarrage est disponible dans [docs/invoicing.md](docs/invoicing.md). Lancer `scripts/Start-Billing.ps1` pour ouvrir l'application sur http://localhost:4200.
 
 Activité pratique Angular 19+ : catalogue standalone avec Bootstrap, recherche, sélection et backend HTTP/CORS sur 8083. Lancer `scripts/Start-Angular.ps1` ; voir le [guide de l'exercice](docs/angular-practical.md).
+
+L’activité Kafka suit en direct les consultations des pages Angular. Démarrer ZooKeeper et Kafka avec `docker compose up -d --wait`, puis lancer `.\scripts\Start-Billing.ps1 -Kafka` et ouvrir [Analyses en direct](http://localhost:4200/analyses). Le [guide Kafka](docs/kafka.md) couvre aussi le démarrage sans Docker et les tests en console.
 
 Technologies : Spring Boot **4.1.1**, Java **17+**, Spring Cloud **2025.1.3**, Spring AI **2.0.0**, Maven Wrapper **3.9.12**.
 
@@ -33,7 +44,9 @@ Technologies : Spring Boot **4.1.1**, Java **17+**, Spring Cloud **2025.1.3**, S
 | inventory-service | 8084 | Catalogue produits, prix et stock |
 | billing-service | 8085 | Factures multi-produits, OpenFeign et historique |
 | analytics-service | 8086 | Production et consommation de visites, compteurs Kafka Streams |
-| Kafka et ZooKeeper | 9092 | Broker local et coordination interne |
+| api-security | — | Vérification des JWT et rôles des API de facturation |
+| Keycloak 19 | 8180 | Connexion OIDC et gestion du realm facture |
+| Kafka et ZooKeeper | 9092 | Broker accessible en local et coordination interne |
 | frontend | 4200 | Client Angular de facturation |
 
 ```mermaid
@@ -76,7 +89,7 @@ Sans -SkipBuild, Start-Stack execute aussi Maven verify. L'option -NoChatbot des
 
 Pour un lancement manuel, ouvrir un terminal par service et utiliser `java -jar <module>/target/<module>-0.0.1-SNAPSHOT.jar`, dans l'ordre du tableau. Sur Linux/macOS : `./mvnw verify`, puis les memes commandes java.
 
-Les adresses ecoutees sont **127.0.0.1** par defaut. Le projet est une demonstration locale sans authentification ni autorisation bancaire ; utiliser seulement des donnees fictives. Le client Angular couvre les fonctionnalites de facturation. L'envoi d'e-mails n'est pas implemente.
+Les adresses écoutées sont **127.0.0.1** par défaut. Le profil `-Keycloak` sécurise la facturation et les analyses. Les exercices précédents, dont EBank et le chatbot, restent sans authentification applicative par défaut. Utiliser seulement des données fictives. L’envoi d’e-mails n’est pas implémenté.
 
 ## Modele IA
 

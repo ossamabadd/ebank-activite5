@@ -1,3 +1,4 @@
+import { SessionService } from './session.service';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from './api.service';
@@ -9,7 +10,7 @@ import { money, date, initials } from './format';
 @Component({
   imports: [RouterLink, IconComponent, StatusComponent],
   template: `
-    <div class="page-heading"><div><div class="eyebrow">VOTRE ACTIVITÉ, EN UN COUP D’ŒIL</div><h1>Vue d’ensemble<span class="orange-dot">.</span></h1><p>Un peu d’ordre. Beaucoup de visibilité.</p></div><a class="button primary" routerLink="/factures/nouvelle"><app-icon name="plus"/>Nouvelle facture</a></div>
+    <div class="page-heading"><div><div class="eyebrow">VOTRE ACTIVITÉ, EN UN COUP D’ŒIL</div><h1>Vue d’ensemble<span class="orange-dot">.</span></h1><p>Un peu d’ordre. Beaucoup de visibilité.</p></div>@if (canEdit()) { <a class="button primary" routerLink="/factures/nouvelle"><app-icon name="plus"/>Nouvelle facture</a> }</div>
     @if (error()) { <div class="notice error" role="alert">{{ error() }} <button (click)="load()">Réessayer</button></div> }
     @if (loading()) { <div class="loading-state" role="status"><span class="spinner"></span>Chargement de votre activité…</div> }
     @else if (!error()) {
@@ -26,16 +27,17 @@ import { money, date, initials } from './format';
             @for (bill of bills().slice(0, 5); track bill.id) {
               <tr><td><a class="table-title" [routerLink]="['/factures',bill.id]">{{ bill.number }}</a><span class="table-sub">{{ bill.customerName }}</span></td><td class="date-cell">{{ date(bill.dueDate) }}</td><td><app-status [status]="bill.status"/></td><td class="numeric amount">{{ money(bill.total) }}</td><td><a class="icon-button subtle" [routerLink]="['/factures',bill.id]" [attr.aria-label]="'Ouvrir ' + bill.number"><app-icon name="chevron"/></a></td></tr>
             }</tbody></table></div>
-          } @else { <div class="empty-state"><app-icon name="file"/><h3>Votre première facture vous attend</h3><p>Créez une facture pour commencer à suivre votre activité.</p><a class="button secondary" routerLink="/factures/nouvelle">Créer une facture</a></div> }
+          } @else { <div class="empty-state"><app-icon name="file"/><h3>Votre première facture vous attend</h3><p>Les factures apparaîtront ici dès leur création.</p>@if (canEdit()) { <a class="button secondary" routerLink="/factures/nouvelle">Créer une facture</a> }</div> }
           <div class="panel-bottom"><span class="tiny-dot green"></span>Les montants reflètent les factures enregistrées.</div>
         </section>
-        <section class="collection-card"><div class="eyebrow">LES BONS RÉFLEXES</div><div class="collection-art"><app-icon name="file"/><span><app-icon name="check"/></span></div><h2>Une facture.<br>Tout est clair.</h2><p>Un client, quelques produits, et votre facture est prête.</p><a class="button light" routerLink="/factures/nouvelle">Créer une facture <app-icon name="arrow"/></a><div class="collection-foot">Simple. Précis. Organisé.</div></section>
+        <section class="collection-card"><div class="eyebrow">LES BONS RÉFLEXES</div><div class="collection-art"><app-icon name="file"/><span><app-icon name="check"/></span></div><h2>Une facture.<br>Tout est clair.</h2><p>Un client, quelques produits, et votre facture est prête.</p>@if (canEdit()) { <a class="button light" routerLink="/factures/nouvelle">Créer une facture <app-icon name="arrow"/></a> }<div class="collection-foot">Simple. Précis. Organisé.</div></section>
       </div>
       <section class="quick-grid"><a class="quick-card" routerLink="/clients"><span class="quick-icon"><app-icon name="users"/></span><div><h3>Un carnet clients à jour</h3><p>{{ customers().length }} contacts pour vos prochaines factures</p></div><app-icon name="arrow"/></a><a class="quick-card" routerLink="/produits"><span class="quick-icon peach"><app-icon name="box"/></span><div><h3>Votre catalogue, bien rangé</h3><p>{{ products().length }} produits et leurs prix, au même endroit</p></div><app-icon name="arrow"/></a></section>
     }
   `,
 })
 export class DashboardComponent implements OnInit {
+  readonly canEdit = inject(SessionService).canEdit;
   private api = inject(ApiService);
   bills = signal<Bill[]>([]); customers = signal<Customer[]>([]); products = signal<Product[]>([]);
   loading = signal(true); error = signal('');

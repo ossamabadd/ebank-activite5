@@ -1,0 +1,93 @@
+{
+  "realm": "facture",
+  "displayName": "Facture",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      { "name": "USER", "description": "Consulter les données et enregistrer des visites" },
+      { "name": "ADMIN", "description": "Gérer les clients, produits et factures" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "facture-angular",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*", "http://127.0.0.1:4200/*"],
+      "webOrigins": ["http://localhost:4200", "http://127.0.0.1:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "facture-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "facture-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    },
+    {
+      "clientId": "facture-postman",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "postman-local-19",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "facture-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "facture-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "sara",
+      "enabled": true,
+      "firstName": "Sara",
+      "lastName": "Alaoui",
+      "email": "sara@example.test",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "sara-local-19", "temporary": false }],
+      "realmRoles": ["USER"]
+    },
+    {
+      "username": "yassine",
+      "enabled": true,
+      "firstName": "Yassine",
+      "lastName": "Idrissi",
+      "email": "yassine@example.test",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "yassine-local-19", "temporary": false }],
+      "realmRoles": ["USER", "ADMIN"]
+    },
+    {
+      "username": "service-account-facture-postman",
+      "enabled": true,
+      "serviceAccountClientId": "facture-postman",
+      "realmRoles": ["USER"]
+    }
+  ]
+}

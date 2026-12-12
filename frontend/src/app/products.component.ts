@@ -1,3 +1,4 @@
+import { SessionService } from './session.service';
 import { Component, DestroyRef, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,6 +15,7 @@ import { ProductService } from './services/product.service';
   templateUrl: './products.component.html',
 })
 export class ProductsComponent implements OnInit {
+  readonly canEdit = inject(SessionService).canEdit;
   private readonly productService = inject(ProductService);
   private readonly destroyRef = inject(DestroyRef);
   private loadSubscription?: Subscription;

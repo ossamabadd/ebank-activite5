@@ -36,6 +36,8 @@ export class ApiService {
 }
 export function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
+    if (error.status === 401) return 'Session invalide. Reconnectez-vous pour continuer.';
+    if (error.status === 403) return 'Votre rôle ne permet pas cette opération.';
     if (error.status === 0 || error.status >= 500) return 'Le service est temporairement indisponible. Réessayez dans quelques instants.';
     if (error.status === 409) return error.error?.detail || 'Cette modification entre en conflit avec les données existantes.';
     if (error.status === 404) return 'Cet élément est introuvable. Actualisez la page.';
